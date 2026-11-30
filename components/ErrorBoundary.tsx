@@ -3,11 +3,11 @@
 // Generic React error boundary. Catches render-time errors in any descendant.
 // On error, renders a graceful fallback panel (same visual language as the
 // dashboard) and exposes a "Reset" button that calls the parent's
-// `onReset` so the dashboard can drop back to a safe empty state.
+// `onReset` so the dashboard can remount with its default state.
 //
-// For *async* errors inside event handlers / fetch / setState callbacks
-// React error boundaries do NOT trigger automatically — those go through
-// the toast pathway in Dashboard.tsx (see catchAndToast helper).
+// Error boundaries only catch errors thrown while rendering. Async failures
+// are handled where they happen: the Plaid link-token fetch in PlaidLink.tsx
+// falls back to the demo pipeline, so "Connect bank" always advances.
 
 import { Component } from "react";
 import type { ReactNode } from "react";

@@ -21,6 +21,7 @@ import { ScenarioSwitcher } from "./ScenarioSwitcher";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useToast } from "./Toast";
 import { buildForecast } from "@/lib/forecast";
+import { explainAtRiskWeeks } from "@/lib/explain";
 import type { Explanation, ForecastResult, ScenarioName } from "@/lib/types";
 import type { ScenarioBundle, ScenarioId } from "@/lib/scenarios";
 import { fmtUSD, fmtUSDExact, fmtDateRange, classNames } from "@/lib/format";
@@ -34,9 +35,20 @@ interface Props {
 const PIPELINE_LANDING_SCENARIO: ScenarioId = "retail";
 
 export function Dashboard({ scenarios, initialScenario }: Props) {
+  // Bumping the key remounts the dashboard with fresh state, so "Reset" in
+  // the error panel really returns to the default scenario and threshold
+  // instead of re-rendering the same state that just crashed.
+  const [resetCount, setResetCount] = useState(0);
   return (
-    <ErrorBoundary fallbackTitle="The dashboard hit an unexpected error">
-      <DashboardInner scenarios={scenarios} initialScenario={initialScenario} />
+    <ErrorBoundary
+      fallbackTitle="The dashboard hit an unexpected error"
+      onReset={() => setResetCount((n) => n + 1)}
+    >
+      <DashboardInner
+        key={resetCount}
+        scenarios={scenarios}
+        initialScenario={initialScenario}
+      />
     </ErrorBoundary>
   );
 }
@@ -73,11 +85,13 @@ function DashboardInner({ scenarios, initialScenario }: Props) {
     [bundle, threshold]
   );
 
-  const explanationByWeek = useMemo(() => {
-    const m = new Map<number, Explanation>();
-    for (const e of bundle.explanations) m.set(e.week_index, e);
-    return m;
-  }, [bundle.explanations]);
+  // Explanations are regenerated from the live forecast so their figures
+  // always match the current threshold. Any that fail the citation
+  // guardrail are withheld and the card shows the raw drivers instead.
+  const explanationByWeek = useMemo(
+    () => explainAtRiskWeeks(forecast.at_risk_weeks, threshold, bundle.transactions),
+    [forecast.at_risk_weeks, threshold, bundle.transactions]
+  );
 
   // Reset threshold when the scenario changes (each scenario has its own default).
   useEffect(() => {
@@ -482,8 +496,8 @@ function AtRiskCard({
         <div className="mt-3 text-sm text-slate-200 leading-relaxed">
           {explanation?.explanation ?? (
             <span className="text-slate-400 italic">
-              No pre-computed explanation for this week (you moved the threshold).
-              Drivers below are still real transactions from the data.
+              Explanation withheld: it didn&apos;t pass the citation check. The
+              drivers below are real transactions from the data.
             </span>
           )}
           <div className="mt-3 grid gap-1">

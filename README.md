@@ -29,7 +29,7 @@
 1. **Three mock businesses**, switchable from the **Scenario** dropdown: *Agency* (lumpy client retainers), *Retail* (daily card payouts, inventory spend), *Tax Crisis* (modest balance, large federal tax payment ahead).
 2. **13-week forecast in three scenarios** (optimistic / base / pessimistic), drawn as a chart. Weeks where the base balance falls below the threshold get a red dot.
 3. **Threshold slider.** Drag the safety floor; the forecast and the at-risk list recompute in the browser instantly.
-4. **"Why is this happening?"** Each at-risk week expands to a plain-English explanation that names the biggest outflows by their bank description, lists them with amounts, and suggests one concrete action.
+4. **"Why is this happening?"** Each at-risk week expands to a plain-English explanation that names the biggest outflows by their bank description, lists them with amounts, and suggests one concrete action. Explanations are rebuilt in the browser whenever the threshold moves, so every flagged week gets one and the shortfall in the text always matches the card.
 5. **Connect bank.** Opens the real Plaid sandbox login when Plaid keys are configured (or skips straight ahead when they aren't), plays a short progress animation, then loads the Retail scenario. No bank data is fetched or used — see the "front door" decision below.
 6. **Feedback + event tracking.** A *Send feedback* box and a small `track()` shim that logs product events to the console (ready to forward to an analytics tool).
 
@@ -49,13 +49,14 @@ scripts/seed-scenarios.ts ──► data/scenarios/{agency,retail,tax-crisis}.js
                                                      │
                                                      ▼
                                     components/Dashboard.tsx (client)
-                                    re-runs lib/forecast.ts when the
-                                    threshold changes; chart via Recharts
+                                    re-runs lib/forecast.ts + lib/explain.ts
+                                    (guardrail-checked) when the threshold
+                                    changes; chart via Recharts
 ```
 
 - **Categorization** — a deterministic rule list in `scripts/seed-scenarios.ts` labels each transaction (payroll, rent, tax, subscriptions, vendor payment, …) and marks it recurring or not.
 - **Forecast engine** — `lib/forecast.ts` (pure TypeScript, no dependencies) groups recurring transactions into streams, infers each stream's cadence from the median gap between dates (weekly, biweekly, monthly, quarterly, annual), projects them 13 weeks forward, buckets them by week, and rolls the balance forward. Optimistic = revenue ×1.10, costs ×0.95; pessimistic = revenue ×0.90, costs ×1.10.
-- **Explanations** — template-generated from each at-risk week's top three outflows, so every vendor name is copied from the data, never written freely.
+- **Explanations** — `lib/explain.ts` builds a template explanation from each at-risk week's top three outflows, so every vendor name is copied from the data, never written freely. The same code writes the committed bundles and runs in the browser after a threshold change; an explanation that fails the guardrail is withheld and the card shows only the raw transactions.
 - **Citation guardrail** — `lib/guardrail.ts` checks that every cited transaction id exists and that every ALL-CAPS vendor phrase in an explanation appears in a real transaction description. The seed script refuses to write a bundle that fails, and `npm run verify:citations` re-checks the committed bundles.
 - **Eval** — `eval/run-eval.ts` runs six hand-built cases with known ground truth and reports how many forecast weeks land within ±$200.
 
@@ -123,12 +124,13 @@ The command exits non-zero. Revert the edit with `git checkout data/`.
 ## Repository map
 
 - `lib/forecast.ts` — forecasting engine (cadence detection, 13-week projection, 3 scenarios, at-risk flagging)
+- `lib/explain.ts` — template explanations for at-risk weeks (seed script + dashboard)
 - `lib/guardrail.ts` — citation guardrail for explanations
 - `scripts/seed-scenarios.ts` — generates the three mock scenario bundles
 - `scripts/verify-citations.ts` — runs the guardrail over the committed bundles
 - `data/scenarios/*.json` — pre-computed Agency / Retail / Tax Crisis bundles
 - `eval/` — six-case forecast accuracy harness
-- `tests/` — Vitest unit tests for the forecast engine and guardrail
+- `tests/` — Vitest unit tests for the forecast engine, explanations and guardrail
 - `components/` — dashboard, chart, scenario switcher, Plaid launcher, progress animation
 - [CASE_STUDY.md](./CASE_STUDY.md) · [OPERATIONS.md](./OPERATIONS.md) · [ROADMAP.md](./ROADMAP.md) · [CHANGELOG.md](./CHANGELOG.md) · [LOOM_SCRIPT.md](./LOOM_SCRIPT.md)
 

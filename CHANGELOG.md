@@ -2,6 +2,18 @@
 
 Notable changes to CashFlow13. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-11-30
+
+### Fixed
+- Moving the threshold slider left explanations out of date: weeks flagged at the default threshold kept text quoting the old floor and shortfall (e.g. "below your $5,000 floor" while the card said $20,000), and newly flagged weeks had no explanation at all. Explanations are now rebuilt in the browser from the live forecast for every flagged week, and each one must pass the citation guardrail before it is shown.
+- "Reset to safe state" on the dashboard error panel now remounts the dashboard with its default scenario and threshold instead of re-rendering the state that crashed.
+
+### Changed
+- Explanation templates moved from `scripts/seed-scenarios.ts` to `lib/explain.ts`, shared by the seed script and the dashboard. Re-seeding produces identical explanations.
+
+### Added
+- 7 unit tests for explanations (34 in total): the shared code reproduces every committed explanation, every week flagged at a higher threshold gets an explanation with the new figures, and an explanation naming a vendor not in the data is withheld.
+
 ## 2026-11-27
 
 ### Added

@@ -9,7 +9,6 @@ Each item names the user problem it solves. "Now" is being worked on, "Next" is 
 ## Next
 
 1. **Add a known upcoming bill or invoice.** *Problem:* the conservative engine skips one-off obligations (an annual premium seen once, a big invoice due next month), so the forecast can look safer than it is. Let the owner add a dated amount that flows into the forecast.
-2. **Explanations for any at-risk week.** *Problem:* after moving the threshold, newly flagged weeks show drivers but no written explanation. Generate the template explanation in the browser (with the same guardrail) for every flagged week.
 
 ## Later
 
